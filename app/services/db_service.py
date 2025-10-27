@@ -51,7 +51,7 @@ def get_db_connection():
         user = os.getenv("DB_USER"),
         password = os.getenv("DB_PASSWORD", ""),
         database = os.getenv("DB_NAME"),
-        port = os.getenv("DB_PORT", 3306)
+        port = os.getenv("DB_PORT")
       )
   except mysql.connector.Error as err:
     logger.error(f"Error connecting to database {err}")

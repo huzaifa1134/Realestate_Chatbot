@@ -127,7 +127,7 @@ class LanguageSelection(BaseModel):
         """Validate language selection"""
         allowed = ['english', 'roman urdu', 'arabic', 'french']
         if v.lower() not in allowed:
-            raise ValueError(f"language must be one of: {" ,".join(allowed)}")
+            raise ValueError(f"language must be one of: {' ,'.join(allowed)}")
         return v.lower()
     
 class QuickFilterRequest(BaseModel):
