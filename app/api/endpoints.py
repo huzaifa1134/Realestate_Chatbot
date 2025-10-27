@@ -4,8 +4,7 @@ from app.services import db_service, llm_service, conversation_manager
 from app.models.schemas import (ChatRequest, ChatResponse, WelcomeResponse,
                                 LanguageSelection, QuickFilterRequest)
 import logging
-from slowapi import Limiter
-from slowapi.util import get_remote_address
+
 
 logging.basicConfig(
   level = logging.INFO,
@@ -13,7 +12,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-limiter = Limiter(key_func= get_remote_address)
 
 router = APIRouter()
 
@@ -34,7 +32,6 @@ async def get_welcome_message():
     )
 
 @router.post("/select-language")
-@limiter.limit("10/minute")
 async def select_language(request: Request, selection: LanguageSelection):
     """
     Language selection endpoint
@@ -85,7 +82,6 @@ async def select_language(request: Request, selection: LanguageSelection):
         raise HTTPException(status_code=500, detail="Error processing language selection")
     
 @router.post("/quick-filter")
-@limiter.limit("30/minute")
 async def quick_filter(request: Request, filter_request: QuickFilterRequest):
     """
     Quick filter button endpoint
@@ -149,13 +145,12 @@ async def quick_filter(request: Request, filter_request: QuickFilterRequest):
         )
         
     except Exception as e:
-        logger.error(f"❌ Error in quick filter: {str(e)}")
+        logger.error(f"Error in quick filter: {str(e)}")
         raise HTTPException(status_code=500, detail="Error processing filter")
 
 
 
 @router.post("/chat", response_model=ChatResponse)
-@limiter.limit("30/minute")
 async def get_chatbot_response(request: Request, chat_request: ChatRequest):
     """
     Main chat endpoint with conversation memory and multi-language support
@@ -171,7 +166,7 @@ async def get_chatbot_response(request: Request, chat_request: ChatRequest):
         user_id = chat_request.user_id
         language = chat_request.language
 
-        logger.info(f"📨 Received query from user '{user_id}': '{user_query[:100]}...' (Language: {language})")
+        logger.info(f"Received query from user '{user_id}': '{user_query[:100]}...' (Language: {language})")
 
         history = conversation_manager.get_conversation_history(user_id, limit=10)
         formatted_history = conversation_manager.format_history_for_llm(history)
@@ -186,7 +181,7 @@ async def get_chatbot_response(request: Request, chat_request: ChatRequest):
         
         # Detect intent
         intent = llm_service.detect_intent(user_query)
-        logger.info(f"🎯 Intent detected: {intent}")
+        logger.info(f"Intent detected: {intent}")
         
         # For greetings or chitchat, don't search database
         if intent in ['greeting', 'chitchat']:
@@ -194,7 +189,7 @@ async def get_chatbot_response(request: Request, chat_request: ChatRequest):
         else:
             # Extract search parameters from query
             query_params = db_service.extract_query_params(user_query)
-            logger.info(f"🔍 Searching with params: {query_params}")
+            logger.info(f"Searching with params: {query_params}")
             
             # Search database
             db_context = db_service.search_properties_for_gemini(
@@ -222,7 +217,7 @@ async def get_chatbot_response(request: Request, chat_request: ChatRequest):
             language=language
         )
         
-        logger.info(f"✅ Response generated successfully for user '{user_id}'")
+        logger.info(f"Response generated successfully for user '{user_id}'")
         
         return ChatResponse(
             response=llm_result["response"],
@@ -230,11 +225,11 @@ async def get_chatbot_response(request: Request, chat_request: ChatRequest):
         )
     
     except ValueError as ve:
-        logger.error(f"❌ Validation error: {str(ve)}")
+        logger.error(f"Validation error: {str(ve)}")
         raise HTTPException(status_code=400, detail=f"Invalid input: {str(ve)}")
     
     except Exception as e:
-        logger.error(f"❌ Unexpected error in chat endpoint: {type(e).__name__} - {str(e)}")
+        logger.error(f"Unexpected error in chat endpoint: {type(e).__name__} - {str(e)}")
         raise HTTPException(
             status_code=500,
             detail="An error occurred processing your request. Please try again later."
@@ -259,10 +254,10 @@ async def clear_user_history(user_id: str):
         cursor.close()
         conn.close()
         
-        logger.info(f"🗑️ Cleared {deleted_count} messages for user {user_id}")
+        logger.info(f"Cleared {deleted_count} messages for user {user_id}")
         
         return {"message": f"Cleared {deleted_count} messages", "user_id": user_id}
         
     except Exception as e:
-        logger.error(f"❌ Error clearing history: {str(e)}")
+        logger.error(f"Error clearing history: {str(e)}")
         raise HTTPException(status_code=500, detail="Error clearing history")
