@@ -40,7 +40,7 @@ def create_conversation_table():
   cursor = conn.cursor()
 
   create_table_query = """
-  CREATE TABLE IF NOT EXIST conversation_history(
+  CREATE TABLE IF NOT EXISTS conversation_history(
       id INT AUTO_INCREMENT PRIMARY KEY,
       user_id VARCHAR(100) NOT NULL,
       message_type ENUM('user', 'bot') NOT NULL,
@@ -49,7 +49,7 @@ def create_conversation_table():
       timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
       INDEX idx_user_id (user_id),
       INDEX idx_timestamp (timestamp) 
-  ) ENGINE InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_ci;
+  ) ENGINE=InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_ci;
 """
 
   try:
@@ -166,7 +166,7 @@ def get_user_language(user_id: str) -> str:
 
         if result:
           return result[0]
-        return "'english"
+        return "english"
     except mysql.connector.Error as err:
       logger.error(f"Error getting user's language: {err}")
       return 'english'
@@ -205,13 +205,13 @@ def clear_old_conversation(days: int = 30):
     """
 
     conn = get_db_connection()
-    if conn:
+    if not conn:
       return False
 
     cursor = conn.cursor()
 
     delete_query = """
-    DELETE FROM conversation history
+    DELETE FROM conversation_history
     WHERE timestamp < DATE_SUB(NOW(), INTERVAL %s DAY)
     """
 

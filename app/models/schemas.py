@@ -18,6 +18,10 @@ class ChatRequest(BaseModel):
         max_length=2000,
         description="User chat message/query"
     )
+    language: Optional[str] = Field(
+        default="english",
+        description="User's preferred language"
+    )
 
     @validator('message')
     def validate_message(cls, v):
@@ -46,15 +50,15 @@ class ChatRequest(BaseModel):
         """
 
         if not v or not v.strip():
-            raise ValueError("User Id cannot br empty")
+            raise ValueError("User Id cannot be empty")
 
         cleaned_id = v.strip()
 
         dangerous_patterns = [
             r';\s*DROP',
-            r';s\*DELETE',
-            r';s\*INSERT',
-            r';s\*UPDATE',
+            r';\s*DELETE',
+            r';\s*INSERT',
+            r';\s*UPDATE',
             r'--',
             r'/\*',
             r'\*/',
@@ -125,7 +129,7 @@ class LanguageSelection(BaseModel):
     @validator('language')
     def validate_language(cls, v):
         """Validate language selection"""
-        allowed = ['english', 'roman urdu', 'arabic', 'french']
+        allowed = ['english', 'roman_urdu', 'arabic', 'french']
         if v.lower() not in allowed:
             raise ValueError(f"language must be one of: {' ,'.join(allowed)}")
         return v.lower()

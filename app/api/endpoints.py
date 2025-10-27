@@ -4,6 +4,8 @@ from app.services import db_service, llm_service, conversation_manager
 from app.models.schemas import (ChatRequest, ChatResponse, WelcomeResponse,
                                 LanguageSelection, QuickFilterRequest)
 import logging
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 
 logging.basicConfig(
@@ -12,6 +14,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+limiter = Limiter(key_func=get_remote_address)
 
 router = APIRouter()
 
@@ -32,6 +35,7 @@ async def get_welcome_message():
     )
 
 @router.post("/select-language")
+@limiter.limit("10/minute")
 async def select_language(request: Request, selection: LanguageSelection):
     """
     Language selection endpoint
@@ -82,6 +86,7 @@ async def select_language(request: Request, selection: LanguageSelection):
         raise HTTPException(status_code=500, detail="Error processing language selection")
     
 @router.post("/quick-filter")
+@limiter.limit("30/minute")
 async def quick_filter(request: Request, filter_request: QuickFilterRequest):
     """
     Quick filter button endpoint
@@ -151,6 +156,7 @@ async def quick_filter(request: Request, filter_request: QuickFilterRequest):
 
 
 @router.post("/chat", response_model=ChatResponse)
+@limiter.limit("30/minute")
 async def get_chatbot_response(request: Request, chat_request: ChatRequest):
     """
     Main chat endpoint with conversation memory and multi-language support
